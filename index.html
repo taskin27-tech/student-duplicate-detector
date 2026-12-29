@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Duplicate Record Detector</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#17233b}
+header{background:#172b4d;color:white;padding:28px 7%;text-align:center}
+header h1{margin:0 0 10px}
+header p{margin:0;color:#d8e3f5}
+main{max-width:1050px;margin:28px auto;padding:0 16px}
+.card{background:white;padding:22px;border-radius:13px;margin-bottom:20px;box-shadow:0 3px 15px #172b4d12}
+h2{font-size:20px;margin-top:0;color:#172b4d}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:#edf3ff;padding:18px;border-radius:10px;text-align:center}
+.stat strong{display:block;font-size:27px;color:#2457a7}
+form{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+input{padding:12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;font-size:14px}
+button{padding:12px 18px;border:0;border-radius:8px;background:#2457a7;color:white;cursor:pointer;font-weight:bold}
+button:hover{background:#173e7b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.secondary{background:#64748b}
+#message{margin-top:14px;font-weight:bold}
+.buckets{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.bucket{background:#f1f5fb;border:1px solid #dce5f2;border-radius:8px;padding:12px;min-height:85px;overflow-wrap:anywhere}
+.bucket b{display:block;margin-bottom:8px;color:#2457a7}
+.node{background:#dceafe;padding:5px;margin:4px 0;border-radius:5px;font-size:12px}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:14px}
+th{background:#edf3ff}
+.table-wrap{overflow-x:auto}
+footer{text-align:center;padding:25px;color:#64748b}
+@media(max-width:600px){form{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.buckets{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>🎓 Student Duplicate Record Detector</h1>
+<p>DSA Mini Project | Hashing and Linked Lists</p>
+</header>
+<main>
+<section class="card">
+<div class="stats">
+<div class="stat">Total Students<strong id="total">0</strong></div>
+<div class="stat">Duplicate Attempts<strong id="duplicates">0</strong></div>
+<div class="stat">Hash Buckets<strong>10</strong></div>
+</div>
+</section>
+
+<section class="card">
+<h2>➕ Student Registration</h2>
+<form id="studentForm">
+<input id="name" placeholder="Student Name" required>
+<input id="usn" placeholder="University Seat Number (USN)" required>
+<input id="email" type="email" placeholder="Email Address" required>
+<input id="phone" type="tel" placeholder="10-digit Phone Number" pattern="[0-9]{10}" required>
+<button type="submit">Add Student Record</button>
+</form>
+<div class="actions">
+<button type="button" class="secondary" id="sample">Load Sample Data</button>
+<button type="button" class="secondary" id="clear">Clear Records</button>
+</div>
+<div id="message" role="status">Enter student details to begin.</div>
+</section>
+
+<section class="card">
+<h2>🧮 Hash Table Visualization</h2>
+<p>Hash Function: Sum of USN character codes % 10</p>
+<div class="buckets" id="buckets"></div>
+</section>
+
+<section class="card">
+<h2>📋 Registered Student Records</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Name</th><th>USN</th><th>Email</th><th>Hash Index</th></tr></thead>
+<tbody id="records"><tr><td colspan="4">No records available.</td></tr></tbody>
+</table>
+</div>
+</section>
+
+<section class="card">
+<h2>⚙️ Project Working</h2>
+<ol>
+<li>Accept student details from the registration form.</li>
+<li>Check USN, email and phone for duplicate records.</li>
+<li>Calculate the hash index using the USN.</li>
+<li>Store student records in the hash table.</li>
+<li>Use linked lists to handle hash collisions.</li>
+</ol>
+</section>
+</main>
+<footer>DSA Mini Project | Student Duplicate Record Detector</footer>
+
+<script>
+const students=[];
+const buckets=Array.from({length:10},()=>[]);
+let duplicateCount=0;
+
+function hash(usn){
+ let sum=0;
+ for(let ch of usn.toUpperCase()) sum+=ch.charCodeAt(0);
+ return sum%10;
+}
+function safe(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ })[c]);
+}
+function render(){
+ document.getElementById('total').textContent=students.length;
+ document.getElementById('duplicates').textContent=duplicateCount;
+
+ document.getElementById('buckets').innerHTML=buckets.map((list,i)=>
+ `<div class="bucket"><b>Bucket ${i}</b>${
+ list.length?list.map(s=>`<div class="node">${safe(s.usn)}</div>`).join(''):'Empty'
+ }</div>`).join('');
+
+ document.getElementById('records').innerHTML=students.length?
+ students.map(s=>`<tr><td>${safe(s.name)}</td><td>${safe(s.usn)}</td><td>${safe(s.email)}</td><td>${s.index}</td></tr>`).join(''):
+ '<tr><td colspan="4">No records available.</td></tr>';
+}
+function addStudent(s){
+ const duplicate=students.some(x=>
+ x.usn.toLowerCase()===s.usn.toLowerCase()||
+ x.email.toLowerCase()===s.email.toLowerCase()||
+ x.phone===s.phone
+ );
+ if(duplicate){
+ duplicateCount++;
+ render();
+ document.getElementById('message').textContent=
+ '❌ Duplicate detected! USN, email or phone already exists.';
+ return false;
+ }
+ s.index=hash(s.usn);
+ students.push(s);
+ buckets[s.index].push(s);
+ render();
+ document.getElementById('message').textContent=
+ '✅ Student added successfully! Hash index: '+s.index;
+ return true;
+}
+document.getElementById('studentForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const s={
+ name:document.getElementById('name').value.trim(),
+ usn:document.getElementById('usn').value.trim(),
+ email:document.getElementById('email').value.trim(),
+ phone:document.getElementById('phone').value.trim()
+ };
+ if(!/^\d{10}$/.test(s.phone)){
+ document.getElementById('message').textContent='Enter a valid 10-digit phone number.';
+ return;
+ }
+ if(addStudent(s))e.target.reset();
+});
+document.getElementById('sample').addEventListener('click',()=>{
+ [
+ {name:'Aarav Kumar',usn:'1JS25CI101',email:'aarav@example.com',phone:'9876543210'},
+ {name:'Priya Sharma',usn:'1JS25CI102',email:'priya@example.com',phone:'9876543211'},
+ {name:'Rahul R',usn:'1JS25CI103',email:'rahul@example.com',phone:'9876543212'}
+ ].forEach(addStudent);
+});
+document.getElementById('clear').addEventListener('click',()=>{
+ students.length=0;
+ buckets.forEach(b=>b.length=0);
+ duplicateCount=0;
+ render();
+ document.getElementById('message').textContent='All records cleared.';
+});
+render();
+</script>
+</body>
+</html>
